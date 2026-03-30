@@ -8,10 +8,10 @@ export default function BottomNav() {
 
   const links = [
     { href: "/", icon: "🏠", label: "الرئيسية" },
+    { href: "/sugar", icon: "🩸", label: "حلل السكر" },
     { href: "/nutrition", icon: "🍎", label: "أكل" },
     { href: "/weight", icon: "⚖️", label: "وزن" },
     { href: "/exercise", icon: "🏃", label: "تمرين" },
-    { href: "/timer", icon: "⏱️", label: "مؤقت" },
     { href: "/notes", icon: "📝", label: "ملاحظات" },
   ];
 

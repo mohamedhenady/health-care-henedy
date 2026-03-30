@@ -3,16 +3,31 @@
 import { useEffect, useState } from "react";
 import { USER } from "@/lib/config";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
-
-const dataMock = [
-  { date: "1 Mar", weight: 95 },
-  { date: "8 Mar", weight: 93 },
-  { date: "15 Mar", weight: 91.5 },
-  { date: "22 Mar", weight: 90 },
-  { date: "Today", weight: 89.2 },
-];
+import QuickLogModal from "@/components/dashboard/QuickLogModal";
 
 export default function WeightPage() {
+  const [data, setData] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const fetchWeight = async () => {
+    try {
+      const res = await fetch("/api/weight");
+      const json = await res.json();
+      setData(json || []);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchWeight();
+  }, []);
+
+  const currentWeight = data.length > 0 ? data[data.length - 1].weight : USER.weightStart;
+
   return (
     <div className="p-4 space-y-6">
       <header>
@@ -23,39 +38,63 @@ export default function WeightPage() {
       </header>
 
       {/* Goal Summary */}
-      <section className="bg-[#161b22] p-5 rounded-xl shadow-md border border-[#30363d] flex justify-between items-center">
-         <div className="text-center">
-            <span className="block text-gray-400 text-xs mb-1">بداية</span>
+      <section className="bg-[#161b22] p-5 rounded-2xl shadow-xl border border-[#30363d] flex justify-between items-center relative overflow-hidden">
+         <div className="absolute top-0 right-0 w-24 h-24 bg-[#238636] opacity-5 blur-3xl"></div>
+         <div className="text-center z-10">
+            <span className="block text-gray-400 text-[10px] uppercase font-bold mb-1">البداية</span>
             <span className="font-mono text-xl">{USER.weightStart}</span>
          </div>
-         <div className="text-center">
-             <span className="block text-[#238636] text-xs font-bold mb-1">الآن</span>
-             <span className="font-mono text-3xl font-bold text-[#238636]">89.2</span>
+         <div className="text-center z-10 scale-110">
+             <span className="block text-[#238636] text-[10px] uppercase font-bold mb-1">الحالي</span>
+             <span className="font-mono text-4xl font-bold text-[#238636] drop-shadow-[0_0_15px_rgba(35,134,54,0.3)]">{currentWeight}</span>
          </div>
-         <div className="text-center">
-            <span className="block text-gray-400 text-xs mb-1">الهدف</span>
+         <div className="text-center z-10">
+            <span className="block text-gray-400 text-[10px] uppercase font-bold mb-1">الهدف</span>
             <span className="font-mono text-xl">{USER.weightGoal}</span>
          </div>
       </section>
 
       {/* Chart */}
-      <section className="bg-[#161b22] p-4 rounded-xl shadow-md border border-[#30363d] h-64">
-        <h2 className="font-bold mb-4 text-sm text-gray-300">منحنى النزول</h2>
-        <ResponsiveContainer width="100%" height="85%">
-          <LineChart data={dataMock}>
-            <XAxis dataKey="date" stroke="#8884d8" fontSize={12} tickLine={false} axisLine={false} />
-            <YAxis domain={['auto', 'auto']} stroke="#8884d8" fontSize={12} tickLine={false} axisLine={false} />
-            <Tooltip contentStyle={{ backgroundColor: "#161b22", borderColor: "#30363d", borderRadius: "8px" }} />
-            <Line type="monotone" dataKey="weight" stroke="#238636" strokeWidth={3} dot={{ stroke: '#238636', strokeWidth: 2, r: 4 }} activeDot={{ r: 6 }} />
-          </LineChart>
-        </ResponsiveContainer>
+      <section className="bg-[#161b22] p-5 rounded-2xl shadow-xl border border-[#30363d] h-72">
+        <h2 className="font-bold mb-6 text-xs text-gray-400 uppercase tracking-widest">منحنى النزول</h2>
+        {loading ? (
+          <div className="h-4/5 flex items-center justify-center text-gray-600 italic">مراجعة الميزان...</div>
+        ) : data.length > 1 ? (
+          <ResponsiveContainer width="100%" height="85%">
+            <LineChart data={data}>
+              <XAxis dataKey="date" stroke="#30363d" fontSize={10} tickLine={false} axisLine={false} tickFormatter={(str) => str.slice(5)} />
+              <YAxis domain={['auto', 'auto']} stroke="#30363d" fontSize={10} tickLine={false} axisLine={false} hide />
+              <Tooltip 
+                contentStyle={{ backgroundColor: "#0d1117", borderColor: "#30363d", borderRadius: "12px", fontSize: "12px" }}
+                itemStyle={{ color: "#238636", fontWeight: "bold" }}
+              />
+              <Line type="monotone" dataKey="weight" stroke="#238636" strokeWidth={4} dot={{ stroke: '#238636', strokeWidth: 2, r: 4, fill: "#161b22" }} activeDot={{ r: 6, fill: "#238636" }} />
+            </LineChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className="h-4/5 flex flex-col items-center justify-center text-gray-500 text-sm space-y-2">
+             <span className="text-3xl opacity-20">📊</span>
+             <p>سجل وزنك لعدة أيام لبدء التحليل</p>
+          </div>
+        )}
       </section>
 
       <section>
-        <button className="w-full bg-[#238636] hover:bg-green-600 text-white font-bold py-3 rounded-xl mb-4 text-lg shadow-lg">
+        <button 
+          onClick={() => setIsModalOpen(true)}
+          className="w-full bg-[#238636] hover:bg-green-600 text-white font-bold py-4 rounded-2xl mb-4 text-lg shadow-xl shadow-green-900/10 active:scale-95 transition-all"
+        >
            + تسجيل وزن اليوم
         </button>
       </section>
+
+      <QuickLogModal 
+        type="weight" 
+        isOpen={isModalOpen} 
+        onClose={() => setIsModalOpen(false)} 
+        onSuccess={fetchWeight} 
+      />
     </div>
   );
 }
+

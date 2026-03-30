@@ -3,21 +3,37 @@
 import { useEffect, useState } from "react";
 import { USER } from "@/lib/config";
 import QuickLogModal from "@/components/dashboard/QuickLogModal";
+import { getSugarStatus } from "@/lib/sugar-utils";
+import Link from "next/link";
 
 export default function DashboardPage() {
   const [data, setData] = useState<any>(null);
+  const [lastSugar, setLastSugar] = useState<any>(null);
   const [activeLog, setActiveLog] = useState<"sugar" | "meal" | "weight" | "water" | null>(null);
 
-  const fetchSummary = async () => {
+  const fetchData = async () => {
     const today = new Date().toISOString().split("T")[0];
-    const res = await fetch(`/api/meals?date=${today}`);
-    const json = await res.json();
-    setData(json.summary || { calories: 0, protein: 0, carbs: 0, fat: 0 });
+    try {
+      const [mealRes, sugarRes] = await Promise.all([
+        fetch(`/api/meals?date=${today}`),
+        fetch(`/api/sugar?days=1`)
+      ]);
+      
+      const mealJson = await mealRes.json();
+      const sugarJson = await sugarRes.json();
+      
+      setData(mealJson.summary || { calories: 0, protein: 0, carbs: 0, fat: 0 });
+      if (sugarJson.length > 0) setLastSugar(sugarJson[0]);
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   useEffect(() => {
-    fetchSummary();
+    fetchData();
   }, []);
+
+  const sugarStatus = lastSugar ? getSugarStatus(lastSugar.value, lastSugar.type) : null;
 
   return (
     <div className="p-4 space-y-6">
@@ -30,11 +46,35 @@ export default function DashboardPage() {
           {USER.name[0]}
         </div>
       </header>
+
+      {/* Sugar Quick Status Badge */}
+      {lastSugar && (
+        <Link 
+          href="/sugar" 
+          className={`p-4 rounded-3xl border border-current flex items-center justify-between group active:scale-[0.98] transition-all shadow-lg ${sugarStatus?.color} animate-in slide-in-from-top duration-700`}
+        >
+           <div className="flex items-center gap-4">
+              <div className="bg-white/10 p-2 rounded-xl group-hover:scale-110 transition-transform">
+                 <span className="text-3xl filter drop-shadow">🩸</span>
+              </div>
+              <div>
+                 <p className="text-[10px] font-extrabold uppercase opacity-60 tracking-widest mb-0.5">آخر تحليل سكر</p>
+                 <p className="font-mono text-2xl font-black">{lastSugar.value} <span className="text-[10px] opacity-70">mg/dL</span></p>
+              </div>
+           </div>
+           <div className="text-right">
+              <span className="text-[10px] font-black px-3 py-1.5 bg-black/10 rounded-full border border-current mb-2 block whitespace-nowrap">
+                 {sugarStatus?.message.split('—')[0]}
+              </span>
+              <p className="text-[10px] opacity-40 font-bold">التفاصيل ←</p>
+           </div>
+        </Link>
+      )}
       
       {/* Target Progress Summary */}
       <section className="bg-[#161b22] px-5 py-6 rounded-3xl shadow-xl border border-[#30363d] relative overflow-hidden">
         <div className="absolute top-0 right-0 w-32 h-32 bg-[#238636] opacity-5 blur-[80px] -mr-10 -mt-10"></div>
-        <h2 className="font-bold mb-5 flex items-center gap-2">
+        <h2 className="font-bold mb-5 flex items-center gap-2 text-sm text-gray-300">
            📊 ملخص النشاط اليومي
         </h2>
         
@@ -112,7 +152,7 @@ export default function DashboardPage() {
         type={activeLog} 
         isOpen={activeLog !== null} 
         onClose={() => setActiveLog(null)} 
-        onSuccess={fetchSummary}
+        onSuccess={fetchData}
       />
 
     </div>
