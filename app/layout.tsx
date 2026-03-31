@@ -3,31 +3,59 @@ import { Tajawal } from "next/font/google";
 import "./globals.css";
 import BottomNav from "@/components/layout/BottomNav";
 import TimeFlowBanner from "@/components/layout/TimeFlowBanner";
+import Script from "next/script";
 
-const tajawal = Tajawal({
-  weight: ["300", "400", "500", "700", "800"],
+const tajawal = Tajawal({ 
   subsets: ["arabic"],
-  variable: "--font-tajawal",
+  weight: ["400", "500", "700", "800", "900"]
 });
 
 export const metadata: Metadata = {
-  title: "Health Tracker - متابعة الصحة",
-  description: "تطبيق متكامل لمتابعة الصحة للسكري والوزن",
+  title: "متابعة الصحة - هنيدي",
+  description: "نظام متكامل لمتابعة السكر والوزن والنشاط اليومي",
+  manifest: "/manifest.json",
+  viewport: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "صحة هنيدي",
+  },
 };
 
 export default function RootLayout({
   children,
-}: Readonly<{
+}: {
   children: React.ReactNode;
-}>) {
+}) {
   return (
-    <html lang="ar" dir="rtl" className={`${tajawal.variable} antialiased`}>
-      <body className="min-h-screen bg-[var(--color-brand-bg)] text-white font-[family-name:var(--font-tajawal)] pb-20">
-        <main className="max-w-md w-full mx-auto min-h-screen overflow-x-hidden relative shadow-2xl bg-[var(--color-brand-bg)]">
+    <html lang="ar" dir="rtl">
+      <head>
+        <link rel="icon" href="/icon-192.png" />
+        <meta name="theme-color" content="#238636" />
+      </head>
+      <body className={`${tajawal.className} bg-[#0d1117] text-white selection:bg-[#238636]/30`}>
+        <div className="max-w-md mx-auto min-h-screen border-x border-[#30363d] flex flex-col relative bg-[#0d1117]">
           <TimeFlowBanner />
-          {children}
-        </main>
-        <BottomNav />
+          <main className="flex-1 overflow-y-auto pb-24 touch-pan-y">
+            {children}
+          </main>
+          <BottomNav />
+        </div>
+        
+        {/* Service Worker Registration */}
+        <Script id="register-sw">
+          {`
+            if ('serviceWorker' in navigator) {
+              window.addEventListener('load', function() {
+                navigator.serviceWorker.register('/sw.js').then(function(registration) {
+                  console.log('ServiceWorker registration successful');
+                }, function(err) {
+                  console.log('ServiceWorker registration failed: ', err);
+                });
+              });
+            }
+          `}
+        </Script>
       </body>
     </html>
   );

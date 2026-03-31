@@ -28,13 +28,33 @@ export default function WeightPage() {
 
   const currentWeight = data.length > 0 ? data[data.length - 1].weight : USER.weightStart;
 
+  const handleExport = () => {
+    if (!data.length) return;
+    const headers = "Date,Time,Weight,Waist\n";
+    const csv = data.map(item => `${item.date},${item.time},${item.weight},${item.waist || ''}`).join("\n");
+    const blob = new Blob([headers + csv], { type: "text/csv" });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.setAttribute("href", url);
+    a.setAttribute("download", `weight_report_${new Date().toISOString().split('T')[0]}.csv`);
+    a.click();
+  };
+
   return (
-    <div className="p-4 space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-           ⚖️ تتبع الوزن
-        </h1>
-        <p className="text-gray-400 text-sm">هدف الوزن: {USER.weightGoal} كجم</p>
+    <div className="p-4 space-y-6 pb-24 text-right" dir="rtl">
+      <header className="flex justify-between items-center bg-[#161b22] p-4 rounded-2xl border border-[#30363d]">
+        <div>
+          <h1 className="font-bold flex items-center gap-2">
+             ⚖️ ميزان الجسم
+          </h1>
+          <p className="text-gray-400 text-[10px]">تتبع الوزن والقياسات</p>
+        </div>
+        <button 
+          onClick={handleExport}
+          className="bg-blue-600/20 text-blue-400 border border-blue-500/30 px-3 py-1.5 rounded-xl text-[10px] font-bold hover:bg-blue-600 hover:text-white transition-all shadow-lg active:scale-90"
+        >
+           تحميل تقرير (CSV) 📥
+        </button>
       </header>
 
       {/* Goal Summary */}

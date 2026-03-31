@@ -60,6 +60,7 @@ export default function QuickLogModal({ type, isOpen, onClose, onSuccess }: Quic
         endpoint = "/api/weight";
         payload = {
                   weight: Number(data.weight),
+                  waist: data.waist ? Number(data.waist) : null,
                   date: today,
                   time: nowTime
                 };
@@ -162,9 +163,15 @@ export default function QuickLogModal({ type, isOpen, onClose, onSuccess }: Quic
           )}
 
           {type === "weight" && (
-            <div>
-              <label className="block text-sm text-gray-400 mb-1">الوزن الحالي (كجم)</label>
-              <input name="weight" type="number" step="0.1" required autoFocus className="w-full bg-[#0d1117] border border-[#30363d] p-3 rounded-lg text-center text-2xl font-bold" placeholder="90.5" />
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm text-gray-400 mb-1 font-bold">الوزن الحالي (كجم) ⚖️</label>
+                <input name="weight" type="number" step="0.1" required autoFocus className="w-full bg-[#0d1117] border border-[#30363d] p-3 rounded-xl text-center text-2xl font-bold" placeholder="90.5" />
+              </div>
+              <div>
+                <label className="block text-sm text-gray-400 mb-1 font-bold">قياس الخصر (سم) 📏 (اختياري)</label>
+                <input name="waist" type="number" step="0.1" className="w-full bg-[#0d1117] border border-[#30363d] p-3 rounded-xl text-center text-xl font-bold text-blue-400" placeholder="102" />
+              </div>
             </div>
           )}
 

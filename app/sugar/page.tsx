@@ -5,6 +5,7 @@ import { USER } from "@/lib/config";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from "recharts";
 import QuickLogModal from "@/components/dashboard/QuickLogModal";
 import { getSugarStatus } from "@/lib/sugar-utils";
+import Link from "next/link";
 
 export default function SugarDashboard() {
   const [data, setData] = useState<any[]>([]);
@@ -32,14 +33,45 @@ export default function SugarDashboard() {
 
   const avg = data.length > 0 ? Math.round(data.reduce((s, c) => s + Number(c.value), 0) / data.length) : 0;
 
+  const handleExport = () => {
+    if (!data.length) return;
+    const headers = "Date,Time,Value,Type\n";
+    const csv = data.map(item => `${item.date},${item.time},${item.value},${item.type}`).join("\n");
+    const blob = new Blob([headers + csv], { type: "text/csv" });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.setAttribute("href", url);
+    a.setAttribute("download", `sugar_report_${new Date().toISOString().split('T')[0]}.csv`);
+    a.click();
+  };
+
   return (
-    <div className="p-4 space-y-6 pb-24">
-      <header>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-           🩸 تحليل السكر
-        </h1>
-        <p className="text-gray-400 text-sm">مراقبة مستويات الغلوكوز (mg/dL)</p>
+    <div className="p-4 space-y-6 pb-24 text-right" dir="rtl">
+      <header className="flex justify-between items-center bg-[#161b22] p-4 rounded-2xl border border-[#30363d]">
+        <div>
+          <h1 className="text-xl font-bold flex items-center gap-2">
+             🩸 تحليل السكر
+          </h1>
+          <p className="text-gray-400 text-[10px]">مراقبة مستويات الغلوكوز</p>
+        </div>
+        <button 
+          onClick={handleExport}
+          className="bg-blue-600/20 text-blue-400 border border-blue-500/30 px-3 py-1.5 rounded-xl text-[10px] font-bold hover:bg-blue-600 hover:text-white transition-all shadow-lg active:scale-90"
+        >
+           تحميل تقرير (CSV) 📥
+        </button>
       </header>
+
+      {/* HbA1c Shortcut Card */}
+      <Link href="/hba1c" className="block bg-[#161b22] border border-[#30363d] p-4 rounded-2xl flex items-center justify-between group active:scale-95 transition-all shadow-lg hover:border-[#238636]/50">
+        <div className="flex items-center gap-4">
+           <div className="h-12 w-12 bg-green-900/20 rounded-xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">🧬</div>
+           <div>
+              <h3 className="font-bold text-sm">السكر التراكمي (HbA1c)</h3>
+              <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">تتبع نتائج المختبر (3 أشهر) ←</p>
+           </div>
+        </div>
+      </Link>
 
       {/* Stats Summary */}
       <div className="grid grid-cols-2 gap-4">

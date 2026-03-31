@@ -1,0 +1,24 @@
+{
+  "name": "متابعة الصحة - هنيدي",
+  "short_name": "صحة هنيدي",
+  "description": "تطبيق متكامل لمتابعة السكر والوزن والنشاط الصحي اليومي.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#238636",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

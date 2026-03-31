@@ -5,28 +5,46 @@ import { USER } from "@/lib/config";
 import QuickLogModal from "@/components/dashboard/QuickLogModal";
 import { getSugarStatus } from "@/lib/sugar-utils";
 import Link from "next/link";
+import WaterTracker from "@/components/dashboard/WaterTracker";
 
 export default function DashboardPage() {
   const [data, setData] = useState<any>(null);
+  const [profile, setProfile] = useState<any>(null);
   const [lastSugar, setLastSugar] = useState<any>(null);
+  const [waterCups, setWaterCups] = useState(0);
   const [activeLog, setActiveLog] = useState<"sugar" | "meal" | "weight" | "water" | null>(null);
 
   const fetchData = async () => {
     const today = new Date().toISOString().split("T")[0];
     try {
-      const [mealRes, sugarRes] = await Promise.all([
+      const [mealRes, sugarRes, notesRes, profileRes] = await Promise.all([
         fetch(`/api/meals?date=${today}`),
-        fetch(`/api/sugar?days=1`)
+        fetch(`/api/sugar?days=1`),
+        fetch(`/api/notes?date=${today}`),
+        fetch(`/api/settings`)
       ]);
       
       const mealJson = await mealRes.json();
       const sugarJson = await sugarRes.json();
+      const notesJson = await notesRes.json();
+      const profileJson = await profileRes.json();
       
       setData(mealJson.summary || { calories: 0, protein: 0, carbs: 0, fat: 0 });
       if (sugarJson.length > 0) setLastSugar(sugarJson[0]);
+      setWaterCups(notesJson.water_cups || 0);
+      setProfile(profileJson);
     } catch (err) {
       console.error(err);
     }
+  };
+
+  const updateWater = async (count: number) => {
+    const today = new Date().toISOString().split("T")[0];
+    await fetch("/api/notes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ date: today, water_cups: count })
+    });
   };
 
   useEffect(() => {
@@ -37,14 +55,19 @@ export default function DashboardPage() {
 
   return (
     <div className="p-4 space-y-6">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">مرحباً {USER.name} 👋</h1>
-          <p className="text-gray-400 text-sm">كيف حالك اليوم؟</p>
+      <header className="flex items-center justify-between bg-[#161b22] px-5 py-4 rounded-3xl border border-[#30363d] shadow-lg">
+        <div className="flex items-center gap-4">
+           <div className="h-12 w-12 bg-[#238636] rounded-2xl flex items-center justify-center font-black text-xl shadow-lg border border-[#30363d] text-white">
+             {profile?.name ? profile.name[0] : USER.name[0]}
+           </div>
+           <div>
+             <h1 className="text-lg font-bold">مرحباً {profile?.name || USER.name} 👋</h1>
+             <p className="text-gray-500 text-[10px] font-bold uppercase tracking-wider">كيف حالك اليوم؟</p>
+           </div>
         </div>
-        <div className="h-10 w-10 bg-[#238636] rounded-full flex items-center justify-center font-bold shadow-lg text-white">
-          {USER.name[0]}
-        </div>
+        <Link href="/settings" className="h-10 w-10 bg-[#0d1117] rounded-xl flex items-center justify-center text-xl hover:bg-[#238636]/20 transition-all active:scale-90 border border-[#30363d]">
+           ⚙️
+        </Link>
       </header>
 
       {/* Sugar Quick Status Badge */}
@@ -123,6 +146,9 @@ export default function DashboardPage() {
           <div className="h-28 flex items-center justify-center w-full animate-pulse text-gray-600">جار مراجعة البيانات...</div>
         )}
       </section>
+
+      {/* Interactive Water Section */}
+      <WaterTracker initialCups={waterCups} onUpdate={updateWater} />
 
       {/* Quick Actions Array - Horizontal Scroll */}
       <section>
